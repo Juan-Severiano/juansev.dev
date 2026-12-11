@@ -81,3 +81,21 @@ test("a página de projetos abre com o que é de IA e JVM", async () => {
   assert.ok(athenas > -1 && whisper > -1 && athenas < whisper);
   assert.match(html, /RAG/);
 });
+
+test("as páginas do Ancestra explicam os dados locais e oferecem contato e navegação", async () => {
+  for (const path of ["/ancestra", "/ancestra/privacy", "/ancestra/support"]) {
+    const html = await render(path);
+    assert.match(html, /Ancestra/);
+    assert.match(html, /href="\/ancestra\/privacy"/);
+    assert.match(html, /href="\/ancestra\/support"/);
+    assert.match(html, /mailto:juan\.developer@icloud\.com/);
+    assert.match(html, /id="ancestra-content"/);
+  }
+  const privacy = await render("/ancestra/privacy");
+  assert.match(privacy, /não mantém um servidor/);
+  assert.match(privacy, /backups/i);
+  assert.match(privacy, /Se você enviar um e-mail de suporte/);
+  const support = await render("/ancestra/support");
+  assert.match(support, /<details>/);
+  assert.match(support, /Não apague o aplicativo/);
+});
