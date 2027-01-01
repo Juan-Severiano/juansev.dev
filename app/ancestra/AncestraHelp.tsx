@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { Icon } from "../components/Icon";
 import { useLanguage } from "../components/LanguageProvider";
 import "./ancestra.css";
 
@@ -79,7 +81,7 @@ export default function AncestraHelp({ kind }: { kind: PageKind }) {
   return <div className="ancestra-help">
     <a className="ancestra-skip" href="#ancestra-content">{language === "pt" ? "Ir para o conteúdo" : "Skip to content"}</a>
     <header className="ancestra-top">
-      <a href="/" className="ancestra-back">← {t.back}</a>
+      <Link href="/" className="ancestra-back"><Icon name="back"/> {t.back}</Link>
       <button type="button" onClick={toggleLanguage} aria-label={language === "pt" ? "Read in English" : "Ler em português"}>{language === "pt" ? "English" : "Português"}</button>
     </header>
     <main id="ancestra-content" className="ancestra-content">
@@ -88,7 +90,7 @@ export default function AncestraHelp({ kind }: { kind: PageKind }) {
         {(["home", "support", "privacy"] as const).map(item => <a key={item} href={item === "home" ? "/ancestra" : `/ancestra/${item}`} aria-current={kind === item ? "page" : undefined}>{t[item]}</a>)}
       </nav>
       <div className="ancestra-heading"><p className="ancestra-eyebrow">{t.intro}</p><h1>{title}</h1><p className="ancestra-intro">{intro}</p>{kind === "privacy" && <p className="ancestra-date">{t.updated}</p>}</div>
-      {kind === "home" ? <div className="ancestra-home-links"><p>{t.homeNote}</p><a href="/ancestra/support">{t.support} →</a><a href="/ancestra/privacy">{t.privacy} →</a></div> : kind === "privacy" ? <article className="ancestra-prose">{t.privacySections.map(([heading, text]) => <section key={heading}><h2>{heading}</h2><p>{text}</p></section>)}</article> : <div className="ancestra-faqs">{t.faqs.map(([heading, text]) => <details key={heading}><summary>{heading}</summary><p>{text}</p></details>)}</div>}
+      {kind === "home" ? <div className="ancestra-home-links"><p>{t.homeNote}</p><a href="/ancestra/support">{t.support} <Icon name="right"/></a><a href="/ancestra/privacy">{t.privacy} <Icon name="right"/></a></div> : kind === "privacy" ? <article className="ancestra-prose">{t.privacySections.map(([heading, text]) => <section key={heading}><h2>{heading}</h2><p>{text}</p></section>)}</article> : <div className="ancestra-faqs">{t.faqs.map(([heading, text]) => <details key={heading}><summary>{heading}</summary><p>{text}</p></details>)}</div>}
       <aside className="ancestra-contact"><h2>{kind === "privacy" ? t.contactTitle : t.support}</h2><p>{t.contactText}</p><a href={`mailto:juan.developer@icloud.com?subject=${encodeURIComponent(t.emailSubject)}`}>{t.email}</a><span>juan.developer@icloud.com</span></aside>
     </main>
     <footer className="ancestra-footer"><p>{t.developer}</p><a href="/ancestra/font-license.txt">{t.license}</a></footer>

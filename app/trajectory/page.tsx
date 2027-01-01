@@ -1,5 +1,6 @@
 "use client";
 
+import { PortfolioFooter } from "../components/PortfolioFooter";
 import { PortfolioNav } from "../components/PortfolioNav";
 import { StickerContact } from "../components/StickerContact";
 import { useLanguage } from "../components/LanguageProvider";
@@ -112,5 +113,5 @@ export default function TrajectoryPage() {
     <Group label={english ? "Experience" : "Experiência"} entries={experience} language={language} />
     <Group label={english ? "Education" : "Formação"} entries={education} language={language} />
     <Group label={english ? "Highlights" : "Destaques"} entries={highlights} language={language} />
-    <StickerContact /></main>;
+    <StickerContact /><PortfolioFooter /></main>;
 }

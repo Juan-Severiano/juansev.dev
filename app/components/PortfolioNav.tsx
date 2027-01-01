@@ -1,38 +1,67 @@
 "use client";
 
+import { Icon } from "./Icon";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useLanguage } from "./LanguageProvider";
 
-const sections = ["hero", "ia", "projetos", "sobre", "contato"] as const;
-const labels = { hero: "home", ia: "ai", projetos: "projects", sobre: "about", contato: "contact" } as const;
-
 export function PortfolioNav() {
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [expanded, setExpanded] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
-  const [active, setActive] = useState<keyof typeof labels>("hero");
+  const [open, setOpen] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [section, setSection] = useState<"home"|"projects"|"about"|"ai"|"contact">("home");
+  const scrolled = progress > 0;
   const { language, toggleLanguage, t } = useLanguage();
 
   useEffect(() => {
     const update = () => {
-      const projects = document.getElementById("projetos");
-      setCollapsed(Boolean(projects && projects.getBoundingClientRect().top <= 80));
-      let current: keyof typeof labels = "hero";
-      let currentElement: HTMLElement | null = null;
-      sections.forEach((id) => { const element = document.getElementById(id); if (element && element.getBoundingClientRect().top <= 120) { current = id; currentElement = element; } });
-      setActive(current);
-      if (!currentElement) return setProgress(0);
-      const end = current === "sobre" ? document.getElementById("tecnologias")?.offsetTop ?? currentElement.offsetTop + currentElement.offsetHeight : currentElement.offsetTop + currentElement.offsetHeight;
-      setProgress(Math.max(0, Math.min(1, (window.scrollY + 120 - currentElement.offsetTop) / Math.max(1, end - currentElement.offsetTop))));
+      const y = window.scrollY;
+      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      setProgress(y > 60 ? Math.min(100, Math.round(100 * y / max)) : 0);
+      if (y <= 60) setOpen(false);
+      const sections = [["contato","contact"],["sobre","about"],["ia","ai"],["projetos","projects"]] as const;
+      const active = sections.find(([id]) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) <= 140);
+      setSection(active?.[1] ?? (document.querySelector(".case-study,.all-projects") ? "projects" : document.querySelector(".trajectory-hero") ? "about" : "home"));
     };
-    update(); window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
+    const observer = new ResizeObserver(update);
+    observer.observe(document.body);
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", close);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("keydown", close);
+    };
   }, []);
 
-  const isIsland = collapsed && !expanded;
-  const navItems = <><a className={active === "ia" ? "selected" : ""} href="/#ia">{t.nav.ai}</a><a className={active === "projetos" ? "selected" : ""} href="/#projetos">{t.nav.projects}</a><a className={active === "sobre" ? "selected" : ""} href="/#sobre">{t.nav.about}</a><a className={active === "contato" ? "selected" : ""} href="/#contato">{t.nav.contact}</a></>;
-  return <header className="site-header"><nav className={`nav-desktop ${isIsland ? "is-island" : ""}`} aria-label="Navegação principal" onMouseEnter={() => collapsed && setExpanded(true)} onMouseLeave={() => { setExpanded(false); }}>
-    {isIsland ? <><span className="island-title" key={active}>{t.nav[labels[active]]}</span>{active === "contato" ? <a className="island-chat" href="mailto:juan.developer@icloud.com" aria-label="Enviar mensagem"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 11.5C21 16.19 16.97 20 12 20C10.68 20 9.42 19.72 8.28 19.22L3 20L4.42 15.94C3.53 14.6 3 12.99 3 11.5C3 6.81 7.03 3 12 3C16.97 3 21 6.81 21 11.5Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></a> : <span className="nav-ring" style={{ background: `conic-gradient(#22c55e ${progress * 360}deg, rgba(255,255,255,.18) 0deg)` }} />}</> : <><a className="name brand-lockup" href="/"><img className="brand-logo" src="/images/ce-dev.png" alt="" aria-hidden="true" />Francisco Juan</a><div className="nav-center">{navItems}</div><div className="nav-end"><button onClick={toggleLanguage} aria-label="Switch language">{language === "pt" ? "PT-BR" : "EN"}</button><a href="https://juansev.dev" target="_blank" rel="noreferrer">{t.nav.site}</a></div></>}
-  </nav><nav className="nav-mobile" aria-label="Mobile navigation"><a className="name brand-lockup" href="/"><img className="brand-logo" src="/images/ce-dev.png" alt="" aria-hidden="true" />Francisco Juan</a><button className="hamburger" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Open menu" aria-expanded={mobileOpen}><i /><i /><i /></button>{mobileOpen && <div className="mobile-menu">{navItems}<button onClick={toggleLanguage}>{language === "pt" ? "English" : "Português"}</button><a href="/projects">{t.nav.allProjects}</a></div>}</nav></header>;
+  return (
+    <header className={scrolled ? "site-header scrolled" : "site-header"}>
+      {scrolled && !open && <button className="progress-toggle" aria-label={language === "pt" ? "Abrir menu" : "Open menu"}
+        onClick={() => setOpen(true)}>
+        <span>{t.nav[section]}</span>
+        <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+          <circle cx="16" cy="16" r="13" fill="none" stroke="#555" strokeWidth="3"/>
+          <circle cx="16" cy="16" r="13" fill="none" stroke="var(--orange)" strokeWidth="3"
+            pathLength="100" strokeDasharray={progress+" 100"} transform="rotate(-90 16 16)"/>
+        </svg>
+        <Icon name="menu"/>
+      </button>}
+      <nav className={"shell main-nav" + (open ? " expanded" : "")} aria-label={language === "pt" ? "Navegação principal" : "Main navigation"}>
+        <Link className="name brand-lockup" href="/#hero" onClick={() => setOpen(false)}>
+          <img className="brand-logo" src="/images/ce-dev.png" alt="" />Francisco Juan
+        </Link>
+        <button className="menu-toggle" aria-label="Menu" aria-expanded={open} aria-controls="nav-links"
+          onClick={() => setOpen(!open)}><Icon name={open ? "close" : "menu"}/></button>
+        <div id="nav-links" className={open ? "links open" : "links"}>
+          <Link onClick={() => setOpen(false)} href="/#projetos">{t.nav.projects}</Link>
+          <Link onClick={() => setOpen(false)} href="/#ia">{t.nav.ai}</Link>
+          <Link onClick={() => setOpen(false)} href="/#sobre">{t.nav.about}</Link>
+          <Link onClick={() => setOpen(false)} href="/#contato">{t.nav.contact}</Link>
+          <button onClick={() => {toggleLanguage(); setOpen(false);}} aria-label="Switch language">{language === "pt" ? "PT-BR" : "EN"}</button>
+          {scrolled && <button className="close-nav" aria-label="Fechar menu" onClick={() => setOpen(false)}><Icon name="close"/></button>}
+        </div>
+      </nav>
+    </header>
+  );
 }

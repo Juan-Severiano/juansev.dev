@@ -1,3 +1,4 @@
+import { access } from "node:fs/promises";
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -19,8 +20,8 @@ async function render(path = "/") {
 
 test("a home se apresenta como engenheiro de IA, backend e mobile", async () => {
   const html = await render("/");
-  assert.match(html, /<title>[^<]*Engenheiro de software: IA, backend e mobile<\/title>/);
-  assert.match(html, /Engenheiro de software · IA, backend e mobile/);
+  assert.match(html, /<title>[^<]*Engenheiro de software<\/title>/);
+  assert.match(html, /Engenheiro de software [|] Java, IA e mobile/);
   assert.doesNotMatch(html, /iOS (&amp;|&) Full-Stack Developer/);
   assert.doesNotMatch(html, /Há mais de 5 anos/);
   assert.doesNotMatch(html, /—/, "o estilo do Juan é hífen simples, sem travessão");
@@ -57,11 +58,11 @@ test("todo lab diz o que o número não prova e aponta para um repositório púb
   assert.match(html, /href="https:\/\/huggingface\.co\/codevjuan\/bertimbau-b2w-sentiment"/);
 });
 
-test("a faixa de tecnologias usa ícones com versão fixa e inclui Python e Java", async () => {
+test("a grade usa vetores locais e inclui Python e Java", async () => {
   const html = await render("/");
-  assert.doesNotMatch(html, /devicon@latest/);
-  assert.match(html, /devicon@v2\.16\.0\/icons\/python\/python-original\.svg/);
-  assert.match(html, /devicon@v2\.16\.0\/icons\/java\/java-original\.svg/);
+  assert.doesNotMatch(html, /devicon@|stack\.jpeg/);
+  assert.match(html, /<svg[^>]*>.*?<\/svg>Python<\/li>/s);
+  assert.match(html, /<svg[^>]*>.*?<\/svg>Java<\/li>/s);
 });
 
 test("a trajetória não repete os erros antigos e traz a Pulse", async () => {
@@ -98,4 +99,16 @@ test("as páginas do Ancestra explicam os dados locais e oferecem contato e nave
   const support = await render("/ancestra/support");
   assert.match(support, /<details>/);
   assert.match(support, /Não apague o aplicativo/);
+});
+
+test("todas as páginas têm imagens locais disponíveis no build", async () => {
+  for (const route of ["/", "/projects", "/projects/gympsi", "/projects/lazarus-into-the-dungeon",
+    "/trajectory", "/ancestra", "/ancestra/privacy", "/ancestra/support"]) {
+    const html = await render(route);
+    const images = [...html.matchAll(/<img\b[^>]*\bsrc="(\/[^"]+)"/g)];
+    assert.ok(images.length, route);
+    for (const [, src] of images) {
+      await access(new URL("../dist/client" + src, import.meta.url));
+    }
+  }
 });
