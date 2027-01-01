@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, ReactNode, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, ReactNode, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
 
 type Language = "pt" | "en";
 
@@ -8,8 +8,8 @@ const copy = {
   pt: {
     nav: { home: "Início", ai: "IA", projects: "Projetos", about: "Sobre mim", contact: "Contate-me", allProjects: "Todos os projetos", site: "Site" },
     labs: {
-      title: "IA aplicada, medida",
-      intro: "Laboratórios públicos que comparam abordagens contra um gabarito, com a métrica, o custo e os limites escritos. Cada número vem do README do repositório.",
+      title: "Experimentos com IA",
+      intro: "Abra cada experimento para ver como fiz os testes, os resultados e as limitações.",
       limits: "Limites:",
       more: "Agentes, ferramentas e código aberto",
     },
@@ -19,8 +19,8 @@ const copy = {
   en: {
     nav: { home: "Home", ai: "AI", projects: "Projects", about: "About me", contact: "Contact me", allProjects: "All projects", site: "Site" },
     labs: {
-      title: "Applied AI, measured",
-      intro: "Public labs that compare approaches against ground truth, with the metric, the cost and the limits written down. Every number comes from the repository README.",
+      title: "AI experiments",
+      intro: "Open an experiment to see the test setup, results and limitations.",
       limits: "Limits:",
       more: "Agents, tooling and open source",
     },
@@ -32,11 +32,33 @@ const copy = {
 type LanguageContextValue = { language: Language; setLanguage: (language: Language) => void; toggleLanguage: () => void; t: (typeof copy)[Language] };
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
+function readLanguage(): Language {
+  return localStorage.getItem("portfolio-language") === "en" ? "en" : "pt";
+}
+
+function subscribe(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener("portfolio-language", callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener("portfolio-language", callback);
+  };
+}
+
+function setLanguage(language: Language) {
+  localStorage.setItem("portfolio-language", language);
+  window.dispatchEvent(new Event("portfolio-language"));
+}
+
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<Language>("pt");
-  useEffect(() => { const stored = localStorage.getItem("portfolio-language"); if (stored === "en" || stored === "pt") setLanguage(stored); }, []);
-  useEffect(() => { localStorage.setItem("portfolio-language", language); document.documentElement.lang = language === "pt" ? "pt-BR" : "en"; }, [language]);
-  const value = useMemo(() => ({ language, setLanguage, toggleLanguage: () => setLanguage((current) => current === "pt" ? "en" : "pt"), t: copy[language] }), [language]);
+  const language = useSyncExternalStore(subscribe, readLanguage, (): Language => "pt");
+  useEffect(() => {
+    document.documentElement.lang = language === "pt" ? "pt-BR" : "en";
+  }, [language]);
+  const value = useMemo(() => ({
+    language, setLanguage, toggleLanguage: () => setLanguage(language === "pt" ? "en" : "pt"),
+    t: copy[language],
+  }), [language]);
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
 
